@@ -1,0 +1,86 @@
+syntax = "proto3";
+
+
+option go_package = "internal/proto/poll";
+
+
+package poll;
+
+
+service PollService {
+    rpc CreatePoll(CreatePollRequest) returns (CreatePollResponse);
+    rpc GetPoll(GetPollRequest) returns (GetPollResponse);
+    rpc UpdatePoll(UpdatePollRequest) returns (UpdatePollResponse);
+    rpc DeletePoll(DeletePollRequest) returns (DeletePollResponse);
+    rpc ListPublicPolls(ListPublicPollsRequest) returns (ListPublicPollsResponse);
+}
+
+message Question {
+    string ID = 1;
+    string question = 2;
+    QuestionType type = 3;
+    repeated string answers = 4;
+}
+
+enum QuestionType {
+    SINGLE = 0;
+    MULTIPLE = 1;
+    TEXT = 2;
+}
+
+message Poll {
+    string ID = 1;
+    string name = 2;
+    string description = 3;
+    repeated Question questions = 4;
+    bool public_status = 5;
+}
+
+message CreatePollRequest {
+    string name = 1;
+    string description = 2;
+    repeated Question questions = 3;
+    bool public_status = 4;
+    string access = 5;
+}
+
+message CreatePollResponse {
+    string ID = 1;
+}
+
+message GetPollRequest {
+    string ID = 1;
+    string access = 2;
+}
+
+message GetPollResponse {
+    Poll poll = 1;
+}
+
+message UpdatePollRequest {
+    string ID = 1;
+    string name = 2;
+    string description = 3;
+    repeated Question questions = 4;
+    bool public_status = 5;
+    string access = 6;
+}
+
+message UpdatePollResponse {
+    Poll poll = 1;
+}
+
+message DeletePollRequest {
+    string ID = 1;
+    string access = 2;
+}
+
+message DeletePollResponse {
+    bool success = 1;
+}
+
+message ListPublicPollsRequest {}
+
+message ListPublicPollsResponse {
+    repeated Poll polls = 1;
+}
