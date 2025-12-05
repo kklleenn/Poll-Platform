@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	pb "gitlab.crja72.ru/16-go/poll-platform/internal/proto/poll"
+	config "gitlab.crja72.ru/16-go/poll-platform/internal/services/poll/internal/config"
 	r "gitlab.crja72.ru/16-go/poll-platform/internal/services/poll/internal/repository"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -12,15 +13,10 @@ import (
 
 type PollService struct {
 	pb.PollServiceServer
-	mu sync.Mutex
-	DB *r.PollRepository
-	// Config
-
+	mu     sync.Mutex
+	DB     *r.PollDataBase
+	Config *config.Config
 }
-
-//func New() (*PollService, error) {
-//	r.NewPollRepository()
-//}
 
 func (p *PollService) CreatePoll(ctx context.Context, req *pb.CreatePollRequest) (*pb.CreatePollResponse, error) {
 	if req.Name == "" {

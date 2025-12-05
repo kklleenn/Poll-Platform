@@ -1,18 +1,45 @@
 syntax = "proto3";
 
 
-option go_package = "internal/proto/poll";
+import "google/api/annotations.proto";
 
+
+option go_package = "internal/proto/poll";
 
 package poll;
 
-
 service PollService {
-    rpc CreatePoll(CreatePollRequest) returns (CreatePollResponse);
-    rpc GetPoll(GetPollRequest) returns (GetPollResponse);
-    rpc UpdatePoll(UpdatePollRequest) returns (UpdatePollResponse);
-    rpc DeletePoll(DeletePollRequest) returns (DeletePollResponse);
-    rpc ListPublicPolls(ListPublicPollsRequest) returns (ListPublicPollsResponse);
+    rpc CreatePoll(CreatePollRequest) returns (CreatePollResponse) {
+        option (google.api.http) = {
+            post: "/api/v1/polls"
+            body: "*"
+        };
+    }
+    
+    rpc GetPoll(GetPollRequest) returns (GetPollResponse) {
+        option (google.api.http) = {
+            get: "/api/v1/polls/{ID}"
+        };
+    }
+    
+    rpc UpdatePoll(UpdatePollRequest) returns (UpdatePollResponse) {
+        option (google.api.http) = {
+            put: "/api/v1/polls/{ID}"
+            body: "*"
+        };
+    }
+    
+    rpc DeletePoll(DeletePollRequest) returns (DeletePollResponse) {
+        option (google.api.http) = {
+            delete: "/api/v1/polls/{ID}"
+        };
+    }
+    
+    rpc ListPublicPolls(ListPublicPollsRequest) returns (ListPublicPollsResponse) {
+        option (google.api.http) = {
+            get: "/api/v1/polls/public"
+        };
+    }
 }
 
 message Question {

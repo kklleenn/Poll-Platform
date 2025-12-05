@@ -7,6 +7,7 @@
 package poll
 
 import (
+	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -738,7 +739,7 @@ var File_internal_proto_poll_poll_proto protoreflect.FileDescriptor
 
 const file_internal_proto_poll_poll_proto_rawDesc = "" +
 	"\n" +
-	"\x1einternal/proto/poll/poll.proto\x12\x04poll\"x\n" +
+	"\x1einternal/proto/poll/poll.proto\x12\x04poll\x1a\x1cgoogle/api/annotations.proto\"x\n" +
 	"\bQuestion\x12\x0e\n" +
 	"\x02ID\x18\x01 \x01(\tR\x02ID\x12\x1a\n" +
 	"\bquestion\x18\x02 \x01(\tR\bquestion\x12&\n" +
@@ -787,16 +788,16 @@ const file_internal_proto_poll_poll_proto_rawDesc = "" +
 	"\n" +
 	"\x06SINGLE\x10\x00\x12\f\n" +
 	"\bMULTIPLE\x10\x01\x12\b\n" +
-	"\x04TEXT\x10\x022\xd8\x02\n" +
-	"\vPollService\x12?\n" +
+	"\x04TEXT\x10\x022\xe7\x03\n" +
+	"\vPollService\x12Y\n" +
 	"\n" +
-	"CreatePoll\x12\x17.poll.CreatePollRequest\x1a\x18.poll.CreatePollResponse\x126\n" +
-	"\aGetPoll\x12\x14.poll.GetPollRequest\x1a\x15.poll.GetPollResponse\x12?\n" +
+	"CreatePoll\x12\x17.poll.CreatePollRequest\x1a\x18.poll.CreatePollResponse\"\x18\x82\xd3\xe4\x93\x02\x12:\x01*\"\r/api/v1/polls\x12R\n" +
+	"\aGetPoll\x12\x14.poll.GetPollRequest\x1a\x15.poll.GetPollResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/api/v1/polls/{ID}\x12^\n" +
 	"\n" +
-	"UpdatePoll\x12\x17.poll.UpdatePollRequest\x1a\x18.poll.UpdatePollResponse\x12?\n" +
+	"UpdatePoll\x12\x17.poll.UpdatePollRequest\x1a\x18.poll.UpdatePollResponse\"\x1d\x82\xd3\xe4\x93\x02\x17:\x01*\x1a\x12/api/v1/polls/{ID}\x12[\n" +
 	"\n" +
-	"DeletePoll\x12\x17.poll.DeletePollRequest\x1a\x18.poll.DeletePollResponse\x12N\n" +
-	"\x0fListPublicPolls\x12\x1c.poll.ListPublicPollsRequest\x1a\x1d.poll.ListPublicPollsResponseB\x15Z\x13internal/proto/pollb\x06proto3"
+	"DeletePoll\x12\x17.poll.DeletePollRequest\x1a\x18.poll.DeletePollResponse\"\x1a\x82\xd3\xe4\x93\x02\x14*\x12/api/v1/polls/{ID}\x12l\n" +
+	"\x0fListPublicPolls\x12\x1c.poll.ListPublicPollsRequest\x1a\x1d.poll.ListPublicPollsResponse\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/api/v1/polls/publicB\x15Z\x13internal/proto/pollb\x06proto3"
 
 var (
 	file_internal_proto_poll_poll_proto_rawDescOnce sync.Once
