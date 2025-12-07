@@ -10,13 +10,15 @@ import (
 type Config struct {
 	Server   ServerConfig
 	Database DatabaseConfig
-	Redis    RedisConfig
+	//Redis    RedisConfig
 	//JWT      JWTConfig
 }
 
 type ServerConfig struct {
-	Host string
-	Port int
+	Host      string
+	Port      int
+	Http_Host string
+	Http_Port int
 }
 
 type DatabaseConfig struct {
@@ -28,14 +30,14 @@ type DatabaseConfig struct {
 	SSLMode  string
 }
 
-type RedisConfig struct {
+/*type RedisConfig struct {
 	Host     string
 	Port     int
 	Password string
 	DB       int
 }
 
-/*type JWTConfig struct {
+type JWTConfig struct {
 	AccessSecret  string
 	RefreshSecret string
 	AccessTTL     time.Duration
@@ -45,8 +47,10 @@ type RedisConfig struct {
 func Load() (*Config, error) {
 	cfg := &Config{
 		Server: ServerConfig{
-			Host: getEnv("SERVER_HOST", "0.0.0.0"),
-			Port: getEnvAsInt("SERVER_PORT", 50052),
+			Host:      getEnv("SERVER_HOST", "0.0.0.0"),
+			Port:      getEnvAsInt("SERVER_PORT", 50052),
+			Http_Host: getEnv("HTTP_SERVER_HOST", "localhost"),
+			Http_Port: getEnvAsInt("HTTP_SERVER_PORT", 8080),
 		},
 		Database: DatabaseConfig{
 			Host:     getEnv("DB_HOST", "localhost"),
@@ -55,13 +59,13 @@ func Load() (*Config, error) {
 			Password: getEnv("DB_PASSWORD", "postgres"),
 			SSLMode:  getEnv("DB_SSLMODE", "disable"),
 		},
-		Redis: RedisConfig{
+		/*Redis: RedisConfig{
 			Host:     getEnv("REDIS_HOST", "localhost"),
 			Port:     getEnvAsInt("REDIS_PORT", 6379),
 			Password: getEnv("REDIS_PASSWORD", ""),
 			DB:       getEnvAsInt("REDIS_DB", 0),
 		},
-		/*JWT: JWTConfig{
+		JWT: JWTConfig{
 			AccessSecret:  getEnv("JWT_ACCESS_SECRET", ""),
 			RefreshSecret: getEnv("JWT_REFRESH_SECRET", ""),
 			AccessTTL:     getEnvAsDuration("JWT_ACCESS_TTL", 15*time.Minute),
@@ -90,9 +94,9 @@ func (c *DatabaseConfig) DSN() string {
 	)
 }
 
-func (c *RedisConfig) Address() string {
+/*func (c *RedisConfig) Address() string {
 	return fmt.Sprintf("%s:%d", c.Host, c.Port)
-}
+}*/
 
 func (c *ServerConfig) ServerAddress() string {
 	return fmt.Sprintf("%s:%d", c.Host, c.Port)

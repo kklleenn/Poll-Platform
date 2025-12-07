@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+
+option go_package = "internal/proto/results";
+
+
+package results;
+
+
+service ResultsService {
+    rpc SummarizeResults(SummarizeResultsRequest) returns (SummarizeResultsResponse)
+}
+
+message SummarizeResultsRequest {
+    
+}
+
+message SummarizeResultsResponse {
+
+}

@@ -33,8 +33,7 @@ message CountVoteRequest {
 }
 
 message CountVoteResponse {
-    bool success = 1;
-    string ID = 2;
+    string ID = 1;
 }
 
 message GetVoteRequest {

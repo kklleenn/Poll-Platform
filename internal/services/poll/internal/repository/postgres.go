@@ -8,7 +8,6 @@ import (
 
 	"github.com/google/uuid"
 	pb "gitlab.crja72.ru/16-go/poll-platform/internal/proto/poll"
-	//config "gitlab.crja72.ru/16-go/poll-platform/internal/services/poll/internal/config"
 )
 
 type PollDataBase struct {
@@ -33,7 +32,13 @@ func (r *PollDataBase) CreateTable(ctx context.Context) error {
 }
 
 func (r *PollDataBase) DeleteTable(ctx context.Context) error {
-	//
+	query := `
+	DROP TABLE IF EXISTS polls;
+	`
+	_, err := r.DB.Exec(query)
+	if err != nil {
+		return err
+	}
 	return nil
 }
 

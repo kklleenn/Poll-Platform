@@ -211,8 +211,7 @@ func (x *CountVoteRequest) GetAccess() string {
 
 type CountVoteResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
-	ID            string                 `protobuf:"bytes,2,opt,name=ID,proto3" json:"ID,omitempty"`
+	ID            string                 `protobuf:"bytes,1,opt,name=ID,proto3" json:"ID,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -245,13 +244,6 @@ func (x *CountVoteResponse) ProtoReflect() protoreflect.Message {
 // Deprecated: Use CountVoteResponse.ProtoReflect.Descriptor instead.
 func (*CountVoteResponse) Descriptor() ([]byte, []int) {
 	return file_internal_proto_voting_voting_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *CountVoteResponse) GetSuccess() bool {
-	if x != nil {
-		return x.Success
-	}
-	return false
 }
 
 func (x *CountVoteResponse) GetID() string {
@@ -479,10 +471,9 @@ const file_internal_proto_voting_voting_proto_rawDesc = "" +
 	"\x10CountVoteRequest\x12\x16\n" +
 	"\x06pollID\x18\x01 \x01(\tR\x06pollID\x12(\n" +
 	"\aanswers\x18\x02 \x03(\v2\x0e.voting.AnswerR\aanswers\x12\x16\n" +
-	"\x06access\x18\x03 \x01(\tR\x06access\"=\n" +
-	"\x11CountVoteResponse\x12\x18\n" +
-	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x0e\n" +
-	"\x02ID\x18\x02 \x01(\tR\x02ID\"P\n" +
+	"\x06access\x18\x03 \x01(\tR\x06access\"#\n" +
+	"\x11CountVoteResponse\x12\x0e\n" +
+	"\x02ID\x18\x01 \x01(\tR\x02ID\"P\n" +
 	"\x0eGetVoteRequest\x12\x16\n" +
 	"\x06pollID\x18\x01 \x01(\tR\x06pollID\x12\x0e\n" +
 	"\x02ID\x18\x02 \x01(\tR\x02ID\x12\x16\n" +

@@ -23,7 +23,6 @@ import (
 )
 
 const (
-	gatewayPort     = "8080"
 	shutdownTimeout = 5 * time.Second
 )
 
@@ -51,12 +50,12 @@ func main() {
 		logger.Fatal("failed to start gateway", zap.Error(err))
 	}
 	httpserver := http.Server{
-		Addr:    ":" + gatewayPort,
+		Addr:    ":" + fmt.Sprint(server.Config.Server.Http_Port),
 		Handler: mux,
 	}
 	wg := sync.WaitGroup{}
 	wg.Add(2)
-	logger.Info("HTTP Order Service is running on port " + gatewayPort + "...")
+	logger.Info("HTTP Order Service is running on port " + fmt.Sprint(server.Config.Server.Http_Port) + "...")
 	go func() {
 		defer wg.Done()
 		if err := httpserver.ListenAndServe(); err != nil && err != http.ErrServerClosed {
