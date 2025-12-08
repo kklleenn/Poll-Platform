@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+
+option go_package = "internal/proto/voting";
+
+
+package voting;
+
+
+service VotingService {
+    rpc CountVote(CountVoteRequest) returns (CountVoteResponse);
+    rpc GetVote(GetVoteRequest) returns (GetVoteResponse);
+    rpc GetListVotes(GetListVotesRequest) returns (GetListVotesResponse);
+}
+
+message Answer {
+    string ID = 1;
+    repeated string selected_answers = 2;
+    string text_answer = 3;
+}
+
+message Vote {
+    string pollID = 1;
+    string ID = 2;
+    repeated Answer answers = 3;
+    string access = 4;
+}
+
+message CountVoteRequest {
+    string pollID = 1;
+    repeated Answer answers = 2;
+    string access = 3;
+}
+
+message CountVoteResponse {
+    string ID = 1;
+}
+
+message GetVoteRequest {
+    string pollID = 1;
+    string ID = 2;
+    string access = 3;
+}
+
+message GetVoteResponse {
+    Vote vote = 1;
+}
+
+message GetListVotesRequest {
+    string pollID = 1;
+    string access = 2;
+}
+
+message GetListVotesResponse {
+    repeated Vote votes = 1;
+}

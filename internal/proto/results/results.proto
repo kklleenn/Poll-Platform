@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+
+option go_package = "internal/proto/results";
+
+
+package results;
+
+
+service ResultsService {
+    rpc SummarizeResults(SummarizeResultsRequest) returns (SummarizeResultsResponse);
+}
+
+message Question {
+    string ID = 1;
+    string question = 2;
+    QuestionType type = 3;
+    repeated string answers = 4;
+}
+
+enum QuestionType {
+    SINGLE = 0;
+    MULTIPLE = 1;
+    TEXT = 2;
+}
+
+message Poll {
+    string ID = 1;
+    string name = 2;
+    string description = 3;
+    repeated Question questions = 4;
+    bool public_status = 5;
+}
+
+message Answer {
+    string ID = 1;
+    repeated string selected_answers = 2;
+    string text_answer = 3;
+}
+
+message Vote {
+    string pollID = 1;
+    string ID = 2;
+    repeated Answer answers = 3;
+    string access = 4;
+}
+
+message PollSummary {
+    string ID = 1;
+    string name = 2;
+    int32 total_votes = 3;
+    repeated Vote votes = 4;
+}
+
+message SummarizeResultsRequest {
+    string ID = 1;
+    string access_token = 2;
+}
+
+message SummarizeResultsResponse {
+    PollSummary summary = 1;
+}
