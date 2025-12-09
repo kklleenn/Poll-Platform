@@ -20,6 +20,7 @@ import (
 	"gitlab.crja72.ru/16-go/poll-platform/internal/services/poll/internal/repository"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/reflection"
 )
 
 const (
@@ -43,6 +44,7 @@ func main() {
 	}
 	grpcserver := grpc.NewServer()
 	pb.RegisterPollServiceServer(grpcserver, server)
+	reflection.Register(grpcserver)
 
 	mux := runtime.NewServeMux()
 	err = pb.RegisterPollServiceHandlerFromEndpoint(context.Background(), mux, ":"+fmt.Sprint(server.Config.Server.Port), []grpc.DialOption{grpc.WithInsecure()})

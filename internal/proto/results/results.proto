@@ -1,11 +1,8 @@
 syntax = "proto3";
 
-
 option go_package = "internal/proto/results";
 
-
 package results;
-
 
 service ResultsService {
     rpc SummarizeResults(SummarizeResultsRequest) returns (SummarizeResultsResponse);
@@ -45,11 +42,27 @@ message Vote {
     string access = 4;
 }
 
+message AnswerResult {
+    string answer_id = 1;
+    string answer_text = 2;
+    int32 count = 3;
+    float percentage = 4;
+}
+
+message QuestionResult {
+    string ID = 1;
+    string question = 2;
+    QuestionType type = 3;
+    int32 total_responses = 4;
+    repeated AnswerResult answer_results = 5;
+}
+
 message PollSummary {
     string ID = 1;
     string name = 2;
-    int32 total_votes = 3;
-    repeated Vote votes = 4;
+    string description = 3;
+    int32 total_votes = 4;
+    repeated QuestionResult questions = 5;
 }
 
 message SummarizeResultsRequest {

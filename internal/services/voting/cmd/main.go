@@ -23,6 +23,7 @@ import (
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/reflection"
 )
 
 const (
@@ -46,6 +47,7 @@ func main() {
 	}
 	grpcserver := grpc.NewServer()
 	pb.RegisterVotingServiceServer(grpcserver, server)
+	reflection.Register(grpcserver)
 
 	/*mux := runtime.NewServeMux()
 	err = pb.RegisterVotingServiceHandlerFromEndpoint(context.Background(), mux, ":"+fmt.Sprint(server.Config.Server.Port), []grpc.DialOption{grpc.WithInsecure()})
