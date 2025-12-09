@@ -7,8 +7,14 @@ import (
 	pb "gitlab.crja72.ru/16-go/poll-platform/internal/proto/poll"
 	config "gitlab.crja72.ru/16-go/poll-platform/internal/services/poll/internal/config"
 	r "gitlab.crja72.ru/16-go/poll-platform/internal/services/poll/internal/repository"
+	"go.uber.org/zap"
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+)
+
+const (
+	logger_key = "poll_logger"
 )
 
 type PollService struct {
@@ -20,11 +26,11 @@ type PollService struct {
 
 func (p *PollService) CreatePoll(ctx context.Context, req *pb.CreatePollRequest) (*pb.CreatePollResponse, error) {
 	if req.Name == "" {
-		return &pb.CreatePollResponse{}, status.Error(codes.InvalidArgument, "///")
+		return &pb.CreatePollResponse{}, status.Error(codes.InvalidArgument, "poll cannot be unnamed")
 	}
 
 	if req.Description == "" {
-		return &pb.CreatePollResponse{}, status.Error(codes.InvalidArgument, "///")
+		return &pb.CreatePollResponse{}, status.Error(codes.InvalidArgument, "description cannot be empty")
 	}
 	p.mu.Lock()
 
@@ -42,7 +48,7 @@ func (p *PollService) CreatePoll(ctx context.Context, req *pb.CreatePollRequest)
 
 func (p *PollService) GetPoll(ctx context.Context, req *pb.GetPollRequest) (*pb.GetPollResponse, error) {
 	if req.ID == "" {
-		return &pb.GetPollResponse{}, status.Error(codes.InvalidArgument, "///")
+		return &pb.GetPollResponse{}, status.Error(codes.InvalidArgument, "id cannot be empty")
 	}
 	// req.Access
 	p.mu.Lock()
@@ -57,13 +63,13 @@ func (p *PollService) GetPoll(ctx context.Context, req *pb.GetPollRequest) (*pb.
 
 func (p *PollService) UpdatePoll(ctx context.Context, req *pb.UpdatePollRequest) (*pb.UpdatePollResponse, error) {
 	if req.Name == "" {
-		return &pb.UpdatePollResponse{}, status.Error(codes.InvalidArgument, "///")
+		return &pb.UpdatePollResponse{}, status.Error(codes.InvalidArgument, "poll cannot be unnamed")
 	}
 	if req.Description == "" {
-		return &pb.UpdatePollResponse{}, status.Error(codes.InvalidArgument, "///")
+		return &pb.UpdatePollResponse{}, status.Error(codes.InvalidArgument, "description cannot be empty")
 	}
 	if req.ID == "" {
-		return &pb.UpdatePollResponse{}, status.Error(codes.InvalidArgument, "///")
+		return &pb.UpdatePollResponse{}, status.Error(codes.InvalidArgument, "id cannot be empty")
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -77,7 +83,7 @@ func (p *PollService) UpdatePoll(ctx context.Context, req *pb.UpdatePollRequest)
 
 func (p *PollService) DeletePoll(ctx context.Context, req *pb.DeletePollRequest) (*pb.DeletePollResponse, error) {
 	if req.ID == "" {
-		return &pb.DeletePollResponse{}, status.Error(codes.InvalidArgument, "///")
+		return &pb.DeletePollResponse{}, status.Error(codes.InvalidArgument, "id cannot be empty")
 	}
 	// req.Access
 	p.mu.Lock()
@@ -101,3 +107,33 @@ func (p *PollService) ListPublicPolls(ctx context.Context, req *pb.ListPublicPol
 	return &pb.ListPublicPollsResponse{Polls: polls}, nil
 
 }
+
+func (p *PollService) RegistLoggerInterceptor(logger *zap.Logger) grpc.UnaryServerInterceptor {
+	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
+		ctx = WithLogger(ctx, logger)
+		return handler(ctx, req)
+	}
+}
+
+func (p *PollService) LoggingInterceptor() grpc.UnaryServerInterceptor {
+	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
+		resp, err = handler(ctx, req)
+		logger := ctx.Value(logger_key).(*zap.Logger)
+		if err != nil {
+			logger.Error(err.Error())
+		} else {
+			logger.Info("successful completion")
+		}
+
+		return resp, err
+	}
+}
+
+func WithLogger(ctx context.Context, logger *zap.Logger) context.Context {
+	return context.WithValue(ctx, logger_key, logger)
+}
+
+/*
+Добавить ошибку при ненахождении опроса по id
+В интерсепторы можно будет добавить некоторые паттерны отказоустойчивости (retry, timeout)
+*/

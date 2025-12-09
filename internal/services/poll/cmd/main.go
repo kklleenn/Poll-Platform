@@ -42,7 +42,7 @@ func main() {
 	if err != nil {
 		logger.Fatal("failed to listen", zap.Error(err))
 	}
-	grpcserver := grpc.NewServer()
+	grpcserver := grpc.NewServer(grpc.ChainUnaryInterceptor(server.RegistLoggerInterceptor(logger), server.LoggingInterceptor()))
 	pb.RegisterPollServiceServer(grpcserver, server)
 	reflection.Register(grpcserver)
 
