@@ -8,3 +8,4 @@ run:
 	@./bin/main.exe
 
 all: build run
+# protoc  --proto_path=.  --proto_path=./googleapis  --go_out=. --go-grpc_out=.   --grpc-gateway_out=.   ./internal/proto/voting/voting.proto

@@ -1,5 +1,6 @@
 syntax = "proto3";
 
+import "google/api/annotations.proto";
 
 option go_package = "internal/proto/voting";
 
@@ -8,9 +9,24 @@ package voting;
 
 
 service VotingService {
-    rpc CountVote(CountVoteRequest) returns (CountVoteResponse);
-    rpc GetVote(GetVoteRequest) returns (GetVoteResponse);
-    rpc GetListVotes(GetListVotesRequest) returns (GetListVotesResponse);
+    rpc CountVote(CountVoteRequest) returns (CountVoteResponse) {
+        option (google.api.http) = {
+            post: "/api/v1/vote"
+            body: "*"
+        };
+    }
+
+    rpc GetVote(GetVoteRequest) returns (GetVoteResponse) {
+        option (google.api.http) = {
+            get: "/api/v1/vote/{ID}"
+        };
+    }
+
+    rpc GetListVotes(GetListVotesRequest) returns (GetListVotesResponse) {
+        option (google.api.http) = {
+            get: "/api/v1/votes/{pollID}"
+        };
+    }
 }
 
 message Answer {

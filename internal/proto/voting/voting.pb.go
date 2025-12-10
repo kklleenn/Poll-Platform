@@ -7,6 +7,7 @@
 package voting
 
 import (
+	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -457,7 +458,7 @@ var File_internal_proto_voting_voting_proto protoreflect.FileDescriptor
 
 const file_internal_proto_voting_voting_proto_rawDesc = "" +
 	"\n" +
-	"\"internal/proto/voting/voting.proto\x12\x06voting\"d\n" +
+	"\"internal/proto/voting/voting.proto\x12\x06voting\x1a\x1cgoogle/api/annotations.proto\"d\n" +
 	"\x06Answer\x12\x0e\n" +
 	"\x02ID\x18\x01 \x01(\tR\x02ID\x12)\n" +
 	"\x10selected_answers\x18\x02 \x03(\tR\x0fselectedAnswers\x12\x1f\n" +
@@ -484,11 +485,11 @@ const file_internal_proto_voting_voting_proto_rawDesc = "" +
 	"\x06pollID\x18\x01 \x01(\tR\x06pollID\x12\x16\n" +
 	"\x06access\x18\x02 \x01(\tR\x06access\":\n" +
 	"\x14GetListVotesResponse\x12\"\n" +
-	"\x05votes\x18\x01 \x03(\v2\f.voting.VoteR\x05votes2\xd8\x01\n" +
-	"\rVotingService\x12@\n" +
-	"\tCountVote\x12\x18.voting.CountVoteRequest\x1a\x19.voting.CountVoteResponse\x12:\n" +
-	"\aGetVote\x12\x16.voting.GetVoteRequest\x1a\x17.voting.GetVoteResponse\x12I\n" +
-	"\fGetListVotes\x12\x1b.voting.GetListVotesRequest\x1a\x1c.voting.GetListVotesResponseB\x17Z\x15internal/proto/votingb\x06proto3"
+	"\x05votes\x18\x01 \x03(\v2\f.voting.VoteR\x05votes2\xac\x02\n" +
+	"\rVotingService\x12Y\n" +
+	"\tCountVote\x12\x18.voting.CountVoteRequest\x1a\x19.voting.CountVoteResponse\"\x17\x82\xd3\xe4\x93\x02\x11:\x01*\"\f/api/v1/vote\x12U\n" +
+	"\aGetVote\x12\x16.voting.GetVoteRequest\x1a\x17.voting.GetVoteResponse\"\x19\x82\xd3\xe4\x93\x02\x13\x12\x11/api/v1/vote/{ID}\x12i\n" +
+	"\fGetListVotes\x12\x1b.voting.GetListVotesRequest\x1a\x1c.voting.GetListVotesResponse\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/api/v1/votes/{pollID}B\x17Z\x15internal/proto/votingb\x06proto3"
 
 var (
 	file_internal_proto_voting_voting_proto_rawDescOnce sync.Once
