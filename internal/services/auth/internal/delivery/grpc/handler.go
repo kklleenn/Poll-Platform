@@ -108,8 +108,27 @@ func (h *AuthHandler) Validate(ctx context.Context, req *auth.ValidateRequest) (
 	}
 
 	return &auth.ValidateResponse{
-		Valid: output.Valid,
+		Valid:  output.Valid,
+		UserId: output.UserID.String(),
+		Login:  output.Login,
+		Role:   output.Role,
 	}, nil
+}
+
+func (h *AuthHandler) Logout(ctx context.Context, req *auth.LogoutRequest) (*auth.LogoutResponse, error) {
+	if req.Refresh == "" {
+		return nil, status.Error(codes.InvalidArgument, "refresh token is required")
+	}
+
+	if req.Access == "" {
+		return nil, status.Error(codes.InvalidArgument, "access token is required")
+	}
+
+	err := h.authUC.Logout(ctx, req.Access, req.Refresh)
+	if err != nil {
+		return nil, err
+	}
+	return &auth.LogoutResponse{}, nil
 }
 
 func (h *AuthHandler) mapError(err error) error {
@@ -164,6 +183,6 @@ func (h *AuthHandler) mapError(err error) error {
 
 	default:
 		// TODO: добавить logger
-		return status.Error(codes.Internal, "internal server error")
+		return status.Error(codes.Internal, err.Error())
 	}
 }

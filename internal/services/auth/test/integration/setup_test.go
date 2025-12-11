@@ -256,7 +256,10 @@ func applyMigrations(db *sql.DB) error {
 }
 
 func startGRPCServer() error {
-	userRepo := postgres.NewUserRepository(testDB)
+	userRepo, err := postgres.NewUserRepository(testDB)
+	if err != nil {
+		log.Fatalf("Failed to connect to PostgreSQL: %v", err)
+	}
 	sessionRepo := redisrepo.NewSessionRepository(testRedis)
 	blacklistRepo := redisrepo.NewBlacklistRepository(testRedis)
 

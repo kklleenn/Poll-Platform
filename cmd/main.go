@@ -11,8 +11,10 @@ import (
 	"time"
 
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
+	pb_auth "gitlab.crja72.ru/16-go/poll-platform/internal/proto/auth"
 	pb_poll "gitlab.crja72.ru/16-go/poll-platform/internal/proto/poll"
 	pb_voting "gitlab.crja72.ru/16-go/poll-platform/internal/proto/voting"
+	appauth "gitlab.crja72.ru/16-go/poll-platform/internal/services/auth/cmd/app_auth"
 	apppoll "gitlab.crja72.ru/16-go/poll-platform/internal/services/poll/cmd/app_poll"
 	appvoting "gitlab.crja72.ru/16-go/poll-platform/internal/services/voting/cmd/app_voting"
 
@@ -27,7 +29,7 @@ const (
 
 func main() {
 	wg := sync.WaitGroup{}
-	wg.Add(2)
+	wg.Add(3)
 	go func() {
 		defer wg.Done()
 		apppoll.Run()
@@ -36,12 +38,20 @@ func main() {
 		defer wg.Done()
 		appvoting.Run()
 	}()
+	go func() {
+		defer wg.Done()
+		appauth.Run()
+	}()
 	logger, err := zap.NewProduction()
 	if err != nil {
 		logger.Fatal("failed to create logger", zap.Error(err))
 	}
 	defer logger.Sync()
 	mux := runtime.NewServeMux()
+	err = pb_auth.RegisterAuthServiceHandlerFromEndpoint(context.Background(), mux, ":"+fmt.Sprint(50051), []grpc.DialOption{grpc.WithInsecure()})
+	if err != nil {
+		logger.Fatal("failed to start gateway", zap.Error(err))
+	}
 	err = pb_poll.RegisterPollServiceHandlerFromEndpoint(context.Background(), mux, ":"+fmt.Sprint(50052), []grpc.DialOption{grpc.WithInsecure()})
 	if err != nil {
 		logger.Fatal("failed to start gateway", zap.Error(err))

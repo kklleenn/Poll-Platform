@@ -16,8 +16,23 @@ type UserRepository struct {
 	db *sql.DB
 }
 
-func NewUserRepository(db *sql.DB) *UserRepository {
-	return &UserRepository{db: db}
+func NewUserRepository(db *sql.DB) (*UserRepository, error) {
+	query := `
+	CREATE TABLE IF NOT EXISTS users (
+		id VARCHAR(255) PRIMARY KEY,
+		login VARCHAR(255) NOT NULL, 
+		password_hash VARCHAR(255) NOT NULL, 
+		name VARCHAR(255) NOT NULL, 
+		role VARCHAR(255) NOT NULL, 
+		created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, 
+		updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+	);
+	`
+	_, err := db.Exec(query)
+	if err != nil {
+		return &UserRepository{}, err
+	}
+	return &UserRepository{db: db}, nil
 }
 
 func (r *UserRepository) Create(ctx context.Context, user *entity.User) error {
@@ -52,13 +67,12 @@ func (r *UserRepository) Create(ctx context.Context, user *entity.User) error {
 
 func (r *UserRepository) GetByID(ctx context.Context, id uuid.UUID) (*entity.User, error) {
 	query := `
-		SELECT id, login, password_hash, name, role, created_at, updated_at, last_login_at
+		SELECT id, login, password_hash, name, role, created_at, updated_at
 		FROM users
 		WHERE id = $1
 	`
 
 	user := &entity.User{}
-	var lastLoginAt sql.NullTime
 
 	err := r.db.QueryRowContext(ctx, query, id).Scan(
 		&user.ID,
@@ -68,7 +82,6 @@ func (r *UserRepository) GetByID(ctx context.Context, id uuid.UUID) (*entity.Use
 		&user.Role,
 		&user.CreatedAt,
 		&user.UpdatedAt,
-		&lastLoginAt,
 	)
 
 	if err != nil {
@@ -83,13 +96,12 @@ func (r *UserRepository) GetByID(ctx context.Context, id uuid.UUID) (*entity.Use
 
 func (r *UserRepository) GetByLogin(ctx context.Context, login string) (*entity.User, error) {
 	query := `
-		SELECT id, login, password_hash, name, role, created_at, updated_at, last_login_at
+		SELECT id, login, password_hash, name, role, created_at, updated_at
 		FROM users
 		WHERE login = $1
 	`
 
 	user := &entity.User{}
-	var lastLoginAt sql.NullTime
 
 	err := r.db.QueryRowContext(ctx, query, login).Scan(
 		&user.ID,
@@ -99,7 +111,6 @@ func (r *UserRepository) GetByLogin(ctx context.Context, login string) (*entity.
 		&user.Role,
 		&user.CreatedAt,
 		&user.UpdatedAt,
-		&lastLoginAt,
 	)
 
 	if err != nil {
@@ -118,7 +129,7 @@ func (r *UserRepository) GetByLogin(ctx context.Context, login string) (*entity.
 func (r *UserRepository) Update(ctx context.Context, user *entity.User) error {
 	query := `
 		UPDATE users
-		SET name = $2, role = $3, updated_at = $4, last_login_at = $5
+		SET name = $2, role = $3, updated_at = $4
 		WHERE id = $1
 	`
 
@@ -129,7 +140,6 @@ func (r *UserRepository) Update(ctx context.Context, user *entity.User) error {
 		user.Name,
 		user.Role,
 		user.UpdatedAt,
-		user.LastLoginAt,
 	)
 
 	if err != nil {

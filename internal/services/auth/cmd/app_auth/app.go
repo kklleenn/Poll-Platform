@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"context"
@@ -23,7 +23,7 @@ import (
 	"google.golang.org/grpc/reflection"
 )
 
-func main() {
+func Run() {
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatalf("Failed to load config: %v", err)
@@ -45,7 +45,10 @@ func main() {
 
 	log.Println("Connected to Redis")
 
-	userRepo := postgres.NewUserRepository(db)
+	userRepo, err := postgres.NewUserRepository(db)
+	if err != nil {
+		log.Fatalf("Failed to connect to PostgreSQL: %v", err)
+	}
 	sessionRepo := redisrepo.NewSessionRepository(redisClient)
 	blacklistRepo := redisrepo.NewBlacklistRepository(redisClient)
 
