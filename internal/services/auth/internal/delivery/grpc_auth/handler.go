@@ -7,8 +7,14 @@ import (
 	"gitlab.crja72.ru/16-go/poll-platform/internal/proto/auth"
 	autherror "gitlab.crja72.ru/16-go/poll-platform/internal/services/auth/internal/domain/error"
 	"gitlab.crja72.ru/16-go/poll-platform/internal/services/auth/internal/usecase"
+	"go.uber.org/zap"
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+)
+
+const (
+	logger_key = "auth_logger"
 )
 
 type AuthHandler struct {
@@ -182,7 +188,31 @@ func (h *AuthHandler) mapError(err error) error {
 		return status.Error(codes.InvalidArgument, "name cannot be empty")
 
 	default:
-		// TODO: добавить logger
 		return status.Error(codes.Internal, err.Error())
 	}
+}
+
+func (h *AuthHandler) RegistLoggerInterceptor(logger *zap.Logger) grpc.UnaryServerInterceptor {
+	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
+		ctx = WithLogger(ctx, logger)
+		return handler(ctx, req)
+	}
+}
+
+func (h *AuthHandler) LoggingInterceptor() grpc.UnaryServerInterceptor {
+	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
+		resp, err = handler(ctx, req)
+		logger := ctx.Value(logger_key).(*zap.Logger)
+		if err != nil {
+			logger.Error(h.mapError(err).Error())
+		} else {
+			logger.Info("successful completion")
+		}
+
+		return resp, err
+	}
+}
+
+func WithLogger(ctx context.Context, logger *zap.Logger) context.Context {
+	return context.WithValue(ctx, logger_key, logger)
 }

@@ -5,13 +5,14 @@ import (
 	"fmt"
 	"sync"
 
+	pb_auth "gitlab.crja72.ru/16-go/poll-platform/internal/proto/auth"
 	pb_poll "gitlab.crja72.ru/16-go/poll-platform/internal/proto/poll"
 	pb "gitlab.crja72.ru/16-go/poll-platform/internal/proto/voting"
 	config "gitlab.crja72.ru/16-go/poll-platform/internal/services/voting/internal/config"
 	r "gitlab.crja72.ru/16-go/poll-platform/internal/services/voting/internal/repository"
+	"go.uber.org/zap"
 
-	// "go.uber.org/zap"
-	// "google.golang.org/grpc"
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -25,6 +26,7 @@ type VotingService struct {
 	mu         sync.Mutex
 	DB         *r.VotingDataBase
 	PollClient pb_poll.PollServiceClient
+	AuthClient pb_auth.AuthServiceClient
 	Config     *config.Config
 }
 
@@ -35,8 +37,10 @@ func (v *VotingService) CountVote(ctx context.Context, req *pb.CountVoteRequest)
 
 	v.mu.Lock()
 	defer v.mu.Unlock()
-
-	// req.Access
+	/*auth_response*/ _, err := v.accessTokenValidate(ctx, req.Access)
+	if err != nil {
+		return &pb.CountVoteResponse{}, err
+	}
 	poll_response, err := v.PollClient.GetPoll(ctx, &pb_poll.GetPollRequest{ID: req.PollID, Access: req.Access})
 	if poll_response == nil {
 		return &pb.CountVoteResponse{}, status.Error(codes.Internal, "poll_response cannot be empty")
@@ -65,7 +69,10 @@ func (v *VotingService) GetVote(ctx context.Context, req *pb.GetVoteRequest) (*p
 	if req.PollID == "" {
 		return &pb.GetVoteResponse{}, status.Error(codes.InvalidArgument, "id cannot be empty")
 	}
-	// req.Access
+	/*auth_response*/ _, err := v.accessTokenValidate(ctx, req.Access)
+	if err != nil {
+		return &pb.GetVoteResponse{}, err
+	}
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	vote, err := v.DB.GetVote(ctx, req.ID, req.PollID)
@@ -77,7 +84,10 @@ func (v *VotingService) GetVote(ctx context.Context, req *pb.GetVoteRequest) (*p
 }
 
 func (v *VotingService) GetListVotes(ctx context.Context, req *pb.GetListVotesRequest) (*pb.GetListVotesResponse, error) {
-	//req.Access
+	/*auth_response*/ _, err := v.accessTokenValidate(ctx, req.Access)
+	if err != nil {
+		return &pb.GetListVotesResponse{}, err
+	}
 	if req.PollID == "" {
 		return &pb.GetListVotesResponse{}, status.Error(codes.InvalidArgument, "id cannot be empty")
 	}
@@ -148,7 +158,6 @@ func (v *VotingService) validateAnswers(questions []*pb_poll.Question, answers [
 	return nil
 }
 
-/*
 func (v *VotingService) RegistLoggerInterceptor(logger *zap.Logger) grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
 		ctx = WithLogger(ctx, logger)
@@ -172,9 +181,15 @@ func (v *VotingService) LoggingInterceptor() grpc.UnaryServerInterceptor {
 
 func WithLogger(ctx context.Context, logger *zap.Logger) context.Context {
 	return context.WithValue(ctx, logger_key, logger)
-}*/
+}
 
-/*
-Добавить ошибку при ненахождении опроса по id
-В интерсепторы можно будет добавить некоторые паттерны отказоустойчивости (retry, timeout)
-*/
+func (v *VotingService) accessTokenValidate(ctx context.Context, access string) (*pb_auth.ValidateResponse, error) {
+	auth_response, err := v.AuthClient.Validate(ctx, &pb_auth.ValidateRequest{Access: access})
+	if err != nil {
+		return &pb_auth.ValidateResponse{}, status.Error(codes.InvalidArgument, err.Error())
+	}
+	if !auth_response.Valid {
+		return &pb_auth.ValidateResponse{}, status.Error(codes.InvalidArgument, "access token is not valid")
+	}
+	return auth_response, nil
+}

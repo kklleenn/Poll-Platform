@@ -1,0 +1,4 @@
+protoc  --proto_path=.  --proto_path=./third_party/googleapis  --go_out=. --go-grpc_out=.   --grpc-gateway_out=.   ./internal/proto/results/results.proto 
+protoc  --proto_path=.  --proto_path=./third_party/googleapis  --go_out=. --go-grpc_out=.   --grpc-gateway_out=.   ./internal/proto/voting/voting.proto 
+protoc  --proto_path=.  --proto_path=./third_party/googleapis  --go_out=. --go-grpc_out=.   --grpc-gateway_out=.   ./internal/proto/auth/auth.proto
+protoc  --proto_path=.  --proto_path=./third_party/googleapis  --go_out=. --go-grpc_out=.   --grpc-gateway_out=.   ./internal/proto/poll/poll.proto

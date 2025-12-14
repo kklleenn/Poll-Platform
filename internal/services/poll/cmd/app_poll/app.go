@@ -12,13 +12,19 @@ import (
 	"time"
 
 	_ "github.com/lib/pq"
+	pb_auth "gitlab.crja72.ru/16-go/poll-platform/internal/proto/auth"
 	pb "gitlab.crja72.ru/16-go/poll-platform/internal/proto/poll"
 	config "gitlab.crja72.ru/16-go/poll-platform/internal/services/poll/internal/config"
 	handlers "gitlab.crja72.ru/16-go/poll-platform/internal/services/poll/internal/handlers"
 	"gitlab.crja72.ru/16-go/poll-platform/internal/services/poll/internal/repository"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/reflection"
+)
+
+const (
+	authServicePort = 50051
 )
 
 func Run() {
@@ -73,9 +79,18 @@ func New(logger *zap.Logger) (*handlers.PollService, error) {
 		logger.Sugar().Fatalf("Failed to connect to PostgreSQL: %v", err)
 	}
 
+	conn, err := grpc.NewClient(":"+fmt.Sprint(authServicePort),
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("failed to connect to poll service: %w", err)
+	}
+
+	authClient := pb_auth.NewAuthServiceClient(conn)
+
 	logger.Sugar().Infof("Connected to PostgreSQL on Poll Service...")
 
-	return &handlers.PollService{DB: &repository.PollDataBase{DB: db}, Config: cfg}, nil
+	return &handlers.PollService{DB: &repository.PollDataBase{DB: db}, Config: cfg, AuthClient: authClient}, nil
 }
 
 func connectPostgres(cfg config.DatabaseConfig, logger *zap.Logger) (*sql.DB, error) {

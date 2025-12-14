@@ -5,16 +5,14 @@ import (
 	"database/sql"
 	"fmt"
 	"net"
-
-	// "net/http"
 	"os"
 	"os/signal"
 	"sync"
 	"syscall"
 	"time"
 
-	// "github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	_ "github.com/lib/pq"
+	pb_auth "gitlab.crja72.ru/16-go/poll-platform/internal/proto/auth"
 	pb_poll "gitlab.crja72.ru/16-go/poll-platform/internal/proto/poll"
 	pb "gitlab.crja72.ru/16-go/poll-platform/internal/proto/voting"
 	config "gitlab.crja72.ru/16-go/poll-platform/internal/services/voting/internal/config"
@@ -27,7 +25,8 @@ import (
 )
 
 const (
-	shutdownTimeout = 5 * time.Second
+	authServicePort = 50051
+	pollServicePort = 50052
 )
 
 func Run() {
@@ -45,7 +44,7 @@ func Run() {
 	if err != nil {
 		logger.Fatal("failed to listen", zap.Error(err))
 	}
-	grpcserver := grpc.NewServer( /*grpc.ChainUnaryInterceptor(server.RegistLoggerInterceptor(logger), server.LoggingInterceptor())*/ )
+	grpcserver := grpc.NewServer(grpc.ChainUnaryInterceptor(server.RegistLoggerInterceptor(logger), server.LoggingInterceptor()))
 	pb.RegisterVotingServiceServer(grpcserver, server)
 	reflection.Register(grpcserver)
 	wg := sync.WaitGroup{}
@@ -81,7 +80,7 @@ func New(logger *zap.Logger) (*handlers.VotingService, error) {
 		logger.Sugar().Fatalf("Failed to connect to PostgreSQL: %v", err)
 	}
 
-	conn, err := grpc.NewClient(":"+fmt.Sprint(50052), // исправить в дальнейшем на обращение к конфигу poll service
+	conn, err := grpc.NewClient(":"+fmt.Sprint(pollServicePort),
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 	)
 	if err != nil {
@@ -90,9 +89,18 @@ func New(logger *zap.Logger) (*handlers.VotingService, error) {
 
 	pollClient := pb_poll.NewPollServiceClient(conn)
 
+	conn, err = grpc.NewClient(":"+fmt.Sprint(authServicePort),
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("failed to connect to auth service: %w", err)
+	}
+
+	authClient := pb_auth.NewAuthServiceClient(conn)
+
 	logger.Sugar().Infof("Connected to PostgreSQL on Voting Service")
 
-	return &handlers.VotingService{DB: &repository.VotingDataBase{DB: db}, Config: cfg, PollClient: pollClient}, nil
+	return &handlers.VotingService{DB: &repository.VotingDataBase{DB: db}, Config: cfg, PollClient: pollClient, AuthClient: authClient}, nil
 }
 
 func connectPostgres(cfg config.DatabaseConfig, logger *zap.Logger) (*sql.DB, error) {

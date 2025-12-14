@@ -15,15 +15,22 @@ import (
 	"github.com/redis/go-redis/v9"
 	"gitlab.crja72.ru/16-go/poll-platform/internal/proto/auth"
 	"gitlab.crja72.ru/16-go/poll-platform/internal/services/auth/internal/config"
-	"gitlab.crja72.ru/16-go/poll-platform/internal/services/auth/internal/delivery/grpc"
+	grpc_auth "gitlab.crja72.ru/16-go/poll-platform/internal/services/auth/internal/delivery/grpc_auth"
 	"gitlab.crja72.ru/16-go/poll-platform/internal/services/auth/internal/repository/postgres"
 	redisrepo "gitlab.crja72.ru/16-go/poll-platform/internal/services/auth/internal/repository/redis"
 	"gitlab.crja72.ru/16-go/poll-platform/internal/services/auth/internal/usecase"
+	"go.uber.org/zap"
+	"google.golang.org/grpc"
 	grpcserver "google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 )
 
 func Run() {
+	logger, err := zap.NewProduction()
+	if err != nil {
+		logger.Fatal("failed to create logger", zap.Error(err))
+	}
+	defer logger.Sync()
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatalf("Failed to load config: %v", err)
@@ -62,11 +69,12 @@ func Run() {
 
 	authUC := usecase.NewAuthUseCase(userRepo, sessionRepo, tokenUC)
 
-	authHandler := grpc.NewAuthHandler(authUC)
+	authHandler := grpc_auth.NewAuthHandler(authUC)
 
 	grpcServer := grpcserver.NewServer(
 		grpcserver.MaxRecvMsgSize(10*1024*1024),
 		grpcserver.MaxSendMsgSize(10*1024*1024),
+		grpc.ChainUnaryInterceptor(authHandler.RegistLoggerInterceptor(logger), authHandler.LoggingInterceptor()),
 	)
 
 	auth.RegisterAuthServiceServer(grpcServer, authHandler)

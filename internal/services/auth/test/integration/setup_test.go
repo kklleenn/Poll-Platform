@@ -15,7 +15,7 @@ import (
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
 	"gitlab.crja72.ru/16-go/poll-platform/internal/proto/auth"
-	grpchandler "gitlab.crja72.ru/16-go/poll-platform/internal/services/auth/internal/delivery/grpc"
+	grpchandler "gitlab.crja72.ru/16-go/poll-platform/internal/services/auth/internal/delivery/grpc_auth"
 	"gitlab.crja72.ru/16-go/poll-platform/internal/services/auth/internal/repository/postgres"
 	redisrepo "gitlab.crja72.ru/16-go/poll-platform/internal/services/auth/internal/repository/redis"
 	"gitlab.crja72.ru/16-go/poll-platform/internal/services/auth/internal/usecase"

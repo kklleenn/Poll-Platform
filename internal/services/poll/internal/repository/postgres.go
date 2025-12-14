@@ -73,10 +73,6 @@ func (r *PollDataBase) GetPoll(ctx context.Context, id string) (*pb.Poll, error)
 		&poll.ID, &poll.Name, &poll.Description, &questionsJSON, &poll.PublicStatus,
 	)
 
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-
 	if err != nil {
 		return nil, err
 	}

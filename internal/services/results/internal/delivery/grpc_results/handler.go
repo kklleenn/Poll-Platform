@@ -6,6 +6,12 @@ import (
 	pb "gitlab.crja72.ru/16-go/poll-platform/internal/proto/results"
 	"gitlab.crja72.ru/16-go/poll-platform/internal/services/results/internal/domain/entity"
 	"gitlab.crja72.ru/16-go/poll-platform/internal/services/results/internal/domain/usecase"
+	"go.uber.org/zap"
+	"google.golang.org/grpc"
+)
+
+const (
+	logger_key = "results_logger"
 )
 
 type ResultsHandler struct {
@@ -79,4 +85,29 @@ func (h *ResultsHandler) mapQuestionType(questionType string) pb.QuestionType {
 	default:
 		return pb.QuestionType_SINGLE
 	}
+}
+
+func (h *ResultsHandler) RegistLoggerInterceptor(logger *zap.Logger) grpc.UnaryServerInterceptor {
+	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
+		ctx = WithLogger(ctx, logger)
+		return handler(ctx, req)
+	}
+}
+
+func (h *ResultsHandler) LoggingInterceptor() grpc.UnaryServerInterceptor {
+	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
+		resp, err = handler(ctx, req)
+		logger := ctx.Value(logger_key).(*zap.Logger)
+		if err != nil {
+			logger.Error(err.Error())
+		} else {
+			logger.Info("successful completion")
+		}
+
+		return resp, err
+	}
+}
+
+func WithLogger(ctx context.Context, logger *zap.Logger) context.Context {
+	return context.WithValue(ctx, logger_key, logger)
 }

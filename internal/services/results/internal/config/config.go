@@ -21,13 +21,12 @@ type DatabaseConfig struct {
 	Port     int
 	User     string
 	Password string
-	DBName   string
 	SSLMode  string
 }
 
 func (d DatabaseConfig) DSN() string {
-	return fmt.Sprintf("host=%s port=%d user=%s password=%s dbname=%s sslmode=%s",
-		d.Host, d.Port, d.User, d.Password, d.DBName, d.SSLMode)
+	return fmt.Sprintf("host=%s port=%d user=%s password=%s sslmode=%s",
+		d.Host, d.Port, d.User, d.Password, d.SSLMode)
 }
 
 func Load() (*Config, error) {
@@ -41,7 +40,6 @@ func Load() (*Config, error) {
 			Port:     getEnvInt("DB_PORT", 5432),
 			User:     getEnv("DB_USER", "postgres"),
 			Password: getEnv("DB_PASSWORD", "postgres"),
-			DBName:   getEnv("DB_NAME", "results_service"),
 			SSLMode:  getEnv("DB_SSLMODE", "disable"),
 		},
 	}, nil
