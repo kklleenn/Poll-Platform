@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+option go_package = "internal/proto/analytics";
+
+package analytics;
+
+message Empty {}
+
+message RecordSessionStartRequest {
+    string session_id = 1;
+    string poll_id = 2;
+    string user_id = 3;
+    string user_agent = 4;
+    string ip_address = 5;
+}
+
+message RecordQuestionTimingRequest {
+    string session_id = 1;
+    string question_id = 2;
+    int64 duration_ms = 3;
+}
+
+message GetPollStatsRequest {
+    string poll_id = 1;
+}
+
+message PollStatsResponse {
+    string poll_id = 1;
+    int64 total_sessions = 2;
+    int64 completed_sessions = 3;
+    int64 abandoned_sessions = 4;
+    int64 average_time_per_vote = 5;
+}
+
+message IncrementCountRequest {
+    string poll_id = 1;
+    string value = 2;  // device type or country name
+}
+
+service AnalyticsService {
+    rpc RecordSessionStart(RecordSessionStartRequest) returns (Empty) {}
+    
+    rpc RecordQuestionTiming(RecordQuestionTimingRequest) returns (Empty) {}
+    
+    rpc GetPollStats(GetPollStatsRequest) returns (PollStatsResponse) {}
+    
+    rpc IncrementDeviceCount(IncrementCountRequest) returns (Empty) {}
+    
+    rpc IncrementCountryCount(IncrementCountRequest) returns (Empty) {}
+}
