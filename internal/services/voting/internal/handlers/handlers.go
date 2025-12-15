@@ -186,7 +186,7 @@ func WithLogger(ctx context.Context, logger *zap.Logger) context.Context {
 func (v *VotingService) accessTokenValidate(ctx context.Context, access string) (*pb_auth.ValidateResponse, error) {
 	auth_response, err := v.AuthClient.Validate(ctx, &pb_auth.ValidateRequest{Access: access})
 	if err != nil {
-		return &pb_auth.ValidateResponse{}, status.Error(codes.InvalidArgument, err.Error())
+		return &pb_auth.ValidateResponse{}, status.Error(codes.InvalidArgument, err.Error()+"    "+access)
 	}
 	if !auth_response.Valid {
 		return &pb_auth.ValidateResponse{}, status.Error(codes.InvalidArgument, "access token is not valid")

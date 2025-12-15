@@ -566,7 +566,7 @@ func (x *PollSummary) GetQuestions() []*QuestionResult {
 type SummarizeResultsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ID            string                 `protobuf:"bytes,1,opt,name=ID,proto3" json:"ID,omitempty"`
-	AccessToken   string                 `protobuf:"bytes,2,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	Access        string                 `protobuf:"bytes,2,opt,name=access,proto3" json:"access,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -608,9 +608,9 @@ func (x *SummarizeResultsRequest) GetID() string {
 	return ""
 }
 
-func (x *SummarizeResultsRequest) GetAccessToken() string {
+func (x *SummarizeResultsRequest) GetAccess() string {
 	if x != nil {
-		return x.AccessToken
+		return x.Access
 	}
 	return ""
 }
@@ -705,10 +705,10 @@ const file_internal_proto_results_results_proto_rawDesc = "" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x1f\n" +
 	"\vtotal_votes\x18\x04 \x01(\x05R\n" +
 	"totalVotes\x125\n" +
-	"\tquestions\x18\x05 \x03(\v2\x17.results.QuestionResultR\tquestions\"L\n" +
+	"\tquestions\x18\x05 \x03(\v2\x17.results.QuestionResultR\tquestions\"A\n" +
 	"\x17SummarizeResultsRequest\x12\x0e\n" +
-	"\x02ID\x18\x01 \x01(\tR\x02ID\x12!\n" +
-	"\faccess_token\x18\x02 \x01(\tR\vaccessToken\"J\n" +
+	"\x02ID\x18\x01 \x01(\tR\x02ID\x12\x16\n" +
+	"\x06access\x18\x02 \x01(\tR\x06access\"J\n" +
 	"\x18SummarizeResultsResponse\x12.\n" +
 	"\asummary\x18\x01 \x01(\v2\x14.results.PollSummaryR\asummary*2\n" +
 	"\fQuestionType\x12\n" +

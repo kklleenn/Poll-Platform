@@ -75,7 +75,7 @@ message PollSummary {
 
 message SummarizeResultsRequest {
     string ID = 1;
-    string access_token = 2;
+    string access = 2;
 }
 
 message SummarizeResultsResponse {

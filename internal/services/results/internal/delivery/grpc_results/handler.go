@@ -15,7 +15,7 @@ const (
 )
 
 type ResultsHandler struct {
-	pb.UnimplementedResultsServiceServer
+	pb.ResultsServiceServer
 	resultsUC usecase.ResultsUseCase
 }
 
@@ -26,7 +26,7 @@ func NewResultsHandler(resultsUC usecase.ResultsUseCase) *ResultsHandler {
 }
 
 func (h *ResultsHandler) SummarizeResults(ctx context.Context, req *pb.SummarizeResultsRequest) (*pb.SummarizeResultsResponse, error) {
-	summary, err := h.resultsUC.SummarizeResults(ctx, req.ID, req.AccessToken)
+	summary, err := h.resultsUC.SummarizeResults(ctx, req.ID, req.Access)
 	if err != nil {
 		return nil, err
 	}
