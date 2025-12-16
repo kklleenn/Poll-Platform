@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"time"
 
 	pb_auth "gitlab.crja72.ru/16-go/poll-platform/internal/proto/auth"
 	pb_poll "gitlab.crja72.ru/16-go/poll-platform/internal/proto/poll"
@@ -19,12 +20,14 @@ import (
 
 const (
 	logger_key = "voting_logger"
+	ttl        = 24 * time.Hour
 )
 
 type VotingService struct {
 	pb.VotingServiceServer
 	mu         sync.Mutex
 	DB         *r.VotingDataBase
+	RedisStore *r.VoteStore
 	PollClient pb_poll.PollServiceClient
 	AuthClient pb_auth.AuthServiceClient
 	Config     *config.Config
@@ -37,10 +40,25 @@ func (v *VotingService) CountVote(ctx context.Context, req *pb.CountVoteRequest)
 
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	/*auth_response*/ _, err := v.accessTokenValidate(ctx, req.Access)
+	auth_response, err := v.accessTokenValidate(ctx, req.Access)
 	if err != nil {
 		return &pb.CountVoteResponse{}, err
 	}
+
+	hasVoted, err := v.RedisStore.HasVoted(ctx, req.PollID, auth_response.UserId)
+	if err != nil {
+		logger := ctx.Value(logger_key).(*zap.Logger)
+		logger.Warn("Redis check failed, continuing anyway",
+			zap.String("poll_id", req.PollID),
+			zap.String("user_id", auth_response.UserId),
+			zap.Error(err))
+	} else if hasVoted {
+		return &pb.CountVoteResponse{}, status.Error(
+			codes.FailedPrecondition,
+			"user already voted in this poll",
+		)
+	}
+
 	poll_response, err := v.PollClient.GetPoll(ctx, &pb_poll.GetPollRequest{ID: req.PollID, Access: req.Access})
 	if poll_response == nil {
 		return &pb.CountVoteResponse{}, status.Error(codes.Internal, "poll_response cannot be empty")
@@ -58,6 +76,19 @@ func (v *VotingService) CountVote(ctx context.Context, req *pb.CountVoteRequest)
 	if err != nil {
 		return &pb.CountVoteResponse{}, status.Error(codes.Internal, err.Error())
 	}
+	recorded, err := v.RedisStore.RecordVote(ctx, req.PollID, auth_response.UserId, ttl)
+	if err != nil {
+		logger := ctx.Value(logger_key).(*zap.Logger)
+		logger.Error("Failed to record vote in Redis",
+			zap.String("poll_id", req.PollID),
+			zap.String("user_id", auth_response.UserId),
+			zap.Error(err))
+	} else if !recorded {
+		logger := ctx.Value(logger_key).(*zap.Logger)
+		logger.Warn("Vote already recorded in Redis (race condition?)",
+			zap.String("poll_id", req.PollID),
+			zap.String("user_id", auth_response.UserId))
+	}
 
 	return &pb.CountVoteResponse{ID: id}, nil
 }
@@ -70,6 +101,7 @@ func (v *VotingService) GetVote(ctx context.Context, req *pb.GetVoteRequest) (*p
 		return &pb.GetVoteResponse{}, status.Error(codes.InvalidArgument, "id cannot be empty")
 	}
 	/*auth_response*/ _, err := v.accessTokenValidate(ctx, req.Access)
+
 	if err != nil {
 		return &pb.GetVoteResponse{}, err
 	}
@@ -84,7 +116,7 @@ func (v *VotingService) GetVote(ctx context.Context, req *pb.GetVoteRequest) (*p
 }
 
 func (v *VotingService) GetListVotes(ctx context.Context, req *pb.GetListVotesRequest) (*pb.GetListVotesResponse, error) {
-	/*auth_response*/ _, err := v.accessTokenValidate(ctx, req.Access)
+	_, err := v.accessTokenValidate(ctx, req.Access)
 	if err != nil {
 		return &pb.GetListVotesResponse{}, err
 	}
@@ -93,6 +125,7 @@ func (v *VotingService) GetListVotes(ctx context.Context, req *pb.GetListVotesRe
 	}
 	v.mu.Lock()
 	defer v.mu.Unlock()
+
 	votes := make([]*pb.Vote, 0)
 	list_votes, err := v.DB.GetListVotes(ctx, req.PollID)
 	if err != nil {
@@ -186,7 +219,7 @@ func WithLogger(ctx context.Context, logger *zap.Logger) context.Context {
 func (v *VotingService) accessTokenValidate(ctx context.Context, access string) (*pb_auth.ValidateResponse, error) {
 	auth_response, err := v.AuthClient.Validate(ctx, &pb_auth.ValidateRequest{Access: access})
 	if err != nil {
-		return &pb_auth.ValidateResponse{}, status.Error(codes.InvalidArgument, err.Error()+"    "+access)
+		return &pb_auth.ValidateResponse{}, status.Error(codes.InvalidArgument, err.Error())
 	}
 	if !auth_response.Valid {
 		return &pb_auth.ValidateResponse{}, status.Error(codes.InvalidArgument, "access token is not valid")

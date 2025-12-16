@@ -3,11 +3,12 @@ package test
 import (
 	"context"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"gitlab.crja72.ru/16-go/poll-platform/internal/services/analytics/internal/domain/entity"
 	"gitlab.crja72.ru/16-go/poll-platform/pkg/redis"
+
+	"gitlab.crja72.ru/16-go/poll-platform/internal/services/analytics/internal/repository"
 	"go.uber.org/zap"
 )
 
@@ -25,7 +26,7 @@ func TestRecordSessionStart(t *testing.T) {
 	assert.NoError(t, err)
 	defer redisClient.Close()
 
-	analyticsStore := redis.NewAnalyticsStore(redisClient, logger)
+	analyticsStore := repository.NewAnalyticsStore(redisClient, logger)
 
 	event := &entity.AnalyticsEvent{
 		SessionID: "session-123",
@@ -35,7 +36,7 @@ func TestRecordSessionStart(t *testing.T) {
 			"user_agent": "Mozilla/5.0",
 			"ip_address": "192.168.1.1",
 		},
-		Timestamp: time.Now(),
+		// Timestamp: time.Now(),
 	}
 
 	err = analyticsStore.RecordSessionStart(ctx, event.PollID, event.SessionID, event.UserID,
@@ -62,7 +63,7 @@ func TestRecordQuestionTiming(t *testing.T) {
 	assert.NoError(t, err)
 	defer redisClient.Close()
 
-	analyticsStore := redis.NewAnalyticsStore(redisClient, logger)
+	analyticsStore := repository.NewAnalyticsStore(redisClient, logger)
 
 	err = analyticsStore.RecordQuestionTiming(ctx, "session-123", "question-456", 2500)
 	assert.NoError(t, err)
@@ -82,7 +83,7 @@ func TestIncrementCounts(t *testing.T) {
 	assert.NoError(t, err)
 	defer redisClient.Close()
 
-	analyticsStore := redis.NewAnalyticsStore(redisClient, logger)
+	analyticsStore := repository.NewAnalyticsStore(redisClient, logger)
 
 	err = analyticsStore.IncrementDeviceCount(ctx, "poll-123", "mobile")
 	assert.NoError(t, err)

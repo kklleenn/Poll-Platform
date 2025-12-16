@@ -10,13 +10,15 @@ import (
 
 type AnalyticsUseCase struct {
 	repo   repository.AnalyticsRepository
+	redis  repository.AnalyticsStore
 	logger *zap.Logger
 }
 
-func NewAnalyticsUseCase(repo repository.AnalyticsRepository, logger *zap.Logger) *AnalyticsUseCase {
+func NewAnalyticsUseCase(repo repository.AnalyticsRepository, logger *zap.Logger, redis repository.AnalyticsStore) *AnalyticsUseCase {
 	return &AnalyticsUseCase{
 		repo:   repo,
 		logger: logger,
+		redis:  redis,
 	}
 }
 

@@ -19,6 +19,7 @@ import (
 	grpc_results "gitlab.crja72.ru/16-go/poll-platform/internal/services/results/internal/delivery/grpc_results"
 	"gitlab.crja72.ru/16-go/poll-platform/internal/services/results/internal/domain/usecase"
 	"gitlab.crja72.ru/16-go/poll-platform/internal/services/results/internal/repository"
+	"gitlab.crja72.ru/16-go/poll-platform/pkg/redis"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 	grpcserver "google.golang.org/grpc"
@@ -73,8 +74,15 @@ func Run() {
 
 	votingClient := pb_voting.NewVotingServiceClient(votingConn)
 	pollClient := pb_poll.NewPollServiceClient(pollConn)
+	redis_cfg := redis.LoadConfig()
+	client, err := redis.NewClient(context.Background(), redis_cfg, logger)
+	if err != nil {
+		fmt.Printf("failed to connect to poll service: %v\n", err)
+		os.Exit(1)
+	}
+	redisClient := repository.NewResultsCache(client, logger)
 
-	resultsUC := usecase.NewResultsUseCase(repo, pollClient, votingClient)
+	resultsUC := usecase.NewResultsUseCase(repo, pollClient, votingClient, *redisClient)
 	handler := grpc_results.NewResultsHandler(resultsUC)
 
 	lis, err := net.Listen("tcp", fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port))

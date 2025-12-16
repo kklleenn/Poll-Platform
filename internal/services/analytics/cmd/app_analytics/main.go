@@ -49,11 +49,11 @@ func main() {
 	defer redisClient.Close()
 	logger.Info("Connected to Redis")
 
-	analyticsStore := redis.NewAnalyticsStore(redisClient, logger)
+	analyticsStore := repository.NewAnalyticsStore(redisClient, logger)
 
 	analyticsRepo := repository.NewAnalyticsRepository(db, analyticsStore, logger)
 
-	analyticsUseCase := usecase.NewAnalyticsUseCase(analyticsRepo, logger)
+	analyticsUseCase := usecase.NewAnalyticsUseCase(analyticsRepo, logger, *analyticsStore)
 
 	analyticsHandler := grpc_analytics.NewAnalyticsHandler(analyticsUseCase, logger)
 

@@ -5,15 +5,16 @@ import (
 	"fmt"
 	"time"
 
+	redis_client "gitlab.crja72.ru/16-go/poll-platform/pkg/redis"
 	"go.uber.org/zap"
 )
 
 type SessionStore struct {
-	client *Client
+	client *redis_client.Client
 	logger *zap.Logger
 }
 
-func NewSessionStore(client *Client, logger *zap.Logger) *SessionStore {
+func NewSessionStore(client *redis_client.Client, logger *zap.Logger) *SessionStore {
 	return &SessionStore{
 		client: client,
 		logger: logger,

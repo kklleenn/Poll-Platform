@@ -15,10 +15,6 @@ import (
 	pb_poll "gitlab.crja72.ru/16-go/poll-platform/internal/proto/poll"
 	pb_results "gitlab.crja72.ru/16-go/poll-platform/internal/proto/results"
 	pb_voting "gitlab.crja72.ru/16-go/poll-platform/internal/proto/voting"
-	appauth "gitlab.crja72.ru/16-go/poll-platform/internal/services/auth/cmd/app_auth"
-	apppoll "gitlab.crja72.ru/16-go/poll-platform/internal/services/poll/cmd/app_poll"
-	appresults "gitlab.crja72.ru/16-go/poll-platform/internal/services/results/cmd/app_results"
-	appvoting "gitlab.crja72.ru/16-go/poll-platform/internal/services/voting/cmd/app_voting"
 
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
@@ -31,24 +27,6 @@ const (
 )
 
 func main() {
-	wg := sync.WaitGroup{}
-	wg.Add(4)
-	go func() {
-		defer wg.Done()
-		apppoll.Run()
-	}()
-	go func() {
-		defer wg.Done()
-		appvoting.Run()
-	}()
-	go func() {
-		defer wg.Done()
-		appauth.Run()
-	}()
-	go func() {
-		defer wg.Done()
-		appresults.Run()
-	}()
 	logger, err := zap.NewProduction()
 	if err != nil {
 		logger.Fatal("failed to create logger", zap.Error(err))
@@ -77,6 +55,7 @@ func main() {
 		Handler: handler,
 	}
 	logger.Info("HTTP gateway is running on port " + fmt.Sprint(http_port) + "...")
+	wg := sync.WaitGroup{}
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
@@ -96,7 +75,7 @@ func main() {
 	}
 	wg.Wait()
 
-	logger.Info("All Servers Stopped")
+	logger.Info("HTTP gateway Stopped")
 }
 
 func LoggingMiddleware(logger *zap.Logger) func(http.Handler) http.Handler {

@@ -1,4 +1,4 @@
-package redis
+package patterns
 
 import (
 	"context"
@@ -17,12 +17,12 @@ const (
 )
 
 type CircuitBreaker struct {
-	state              atomic.Value
-	failureCount       atomic.Int32
-	successCount       atomic.Int32
-	lastFailureTime    atomic.Value
-	threshold          int32
-	resetTimeout       time.Duration
+	state           atomic.Value
+	failureCount    atomic.Int32
+	successCount    atomic.Int32
+	lastFailureTime atomic.Value
+	threshold       int32
+	resetTimeout    time.Duration
 }
 
 func NewCircuitBreaker(threshold int, resetTimeout time.Duration) *CircuitBreaker {
@@ -36,7 +36,7 @@ func NewCircuitBreaker(threshold int, resetTimeout time.Duration) *CircuitBreake
 
 func (cb *CircuitBreaker) CanExecute() bool {
 	state := cb.getState()
-	
+
 	switch state {
 	case StateClosed:
 		return true
@@ -58,7 +58,7 @@ func (cb *CircuitBreaker) CanExecute() bool {
 
 func (cb *CircuitBreaker) RecordSuccess() {
 	state := cb.getState()
-	
+
 	switch state {
 	case StateClosed:
 		cb.failureCount.Store(0)
@@ -72,9 +72,9 @@ func (cb *CircuitBreaker) RecordSuccess() {
 func (cb *CircuitBreaker) RecordFailure() {
 	state := cb.getState()
 	failures := cb.failureCount.Add(1)
-	
+
 	cb.lastFailureTime.Store(time.Now())
-	
+
 	switch state {
 	case StateClosed:
 		if failures >= cb.threshold {
@@ -106,11 +106,11 @@ func (cb *CircuitBreaker) Status() map[string]interface{} {
 	}
 
 	return map[string]interface{}{
-		"state":          stateStr,
-		"failures":       cb.failureCount.Load(),
-		"threshold":      cb.threshold,
-		"reset_timeout":  cb.resetTimeout.String(),
-		"last_failure":   cb.lastFailureTime.Load(),
+		"state":         stateStr,
+		"failures":      cb.failureCount.Load(),
+		"threshold":     cb.threshold,
+		"reset_timeout": cb.resetTimeout.String(),
+		"last_failure":  cb.lastFailureTime.Load(),
 	}
 }
 
@@ -135,7 +135,7 @@ func NewRetryPolicy(maxRetries int) *RetryPolicy {
 
 func (rp *RetryPolicy) Execute(ctx context.Context, fn func() error) error {
 	var lastErr error
-	
+
 	for attempt := 0; attempt <= rp.maxRetries; attempt++ {
 		select {
 		case <-ctx.Done():
@@ -155,7 +155,7 @@ func (rp *RetryPolicy) Execute(ctx context.Context, fn func() error) error {
 		}
 
 		delay := rp.calculateBackoff(attempt)
-		
+
 		select {
 		case <-time.After(delay):
 			continue

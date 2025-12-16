@@ -10,7 +10,7 @@ import (
 )
 
 type AnalyticsHandler struct {
-	analytics.UnimplementedAnalyticsServiceServer
+	analytics.AnalyticsServiceServer
 	useCase *usecase.AnalyticsUseCase
 	logger  *zap.Logger
 }
@@ -38,7 +38,6 @@ func (h *AnalyticsHandler) RecordSessionStart(ctx context.Context, req *analytic
 		h.logger.Error("failed to record session start", zap.Error(err))
 		return nil, err
 	}
-
 	return &analytics.Empty{}, nil
 }
 

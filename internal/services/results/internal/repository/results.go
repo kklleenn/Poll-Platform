@@ -1,4 +1,4 @@
-package redis
+package repository
 
 import (
 	"context"
@@ -6,15 +6,16 @@ import (
 	"fmt"
 	"time"
 
+	redis_client "gitlab.crja72.ru/16-go/poll-platform/pkg/redis"
 	"go.uber.org/zap"
 )
 
 type ResultsCache struct {
-	client *Client
+	client *redis_client.Client
 	logger *zap.Logger
 }
 
-func NewResultsCache(client *Client, logger *zap.Logger) *ResultsCache {
+func NewResultsCache(client *redis_client.Client, logger *zap.Logger) *ResultsCache {
 	return &ResultsCache{
 		client: client,
 		logger: logger,

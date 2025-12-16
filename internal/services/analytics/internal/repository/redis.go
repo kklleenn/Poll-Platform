@@ -1,19 +1,20 @@
-package redis
+package repository
 
 import (
 	"context"
 	"fmt"
 	"time"
 
+	redis_client "gitlab.crja72.ru/16-go/poll-platform/pkg/redis"
 	"go.uber.org/zap"
 )
 
 type AnalyticsStore struct {
-	client *Client
+	client *redis_client.Client
 	logger *zap.Logger
 }
 
-func NewAnalyticsStore(client *Client, logger *zap.Logger) *AnalyticsStore {
+func NewAnalyticsStore(client *redis_client.Client, logger *zap.Logger) *AnalyticsStore {
 	return &AnalyticsStore{
 		client: client,
 		logger: logger,

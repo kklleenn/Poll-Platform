@@ -2,7 +2,9 @@ package handlers
 
 import (
 	"context"
+	"encoding/json"
 	"sync"
+	"time"
 
 	pb_auth "gitlab.crja72.ru/16-go/poll-platform/internal/proto/auth"
 	pb "gitlab.crja72.ru/16-go/poll-platform/internal/proto/poll"
@@ -16,6 +18,7 @@ import (
 
 const (
 	logger_key = "poll_logger"
+	ttl        = 24 * time.Hour
 )
 
 type PollService struct {
@@ -24,6 +27,7 @@ type PollService struct {
 	DB         *r.PollDataBase
 	AuthClient pb_auth.AuthServiceClient
 	Config     *config.Config
+	PollCache  *r.PollCache
 }
 
 func (p *PollService) CreatePoll(ctx context.Context, req *pb.CreatePollRequest) (*pb.CreatePollResponse, error) {
@@ -35,7 +39,8 @@ func (p *PollService) CreatePoll(ctx context.Context, req *pb.CreatePollRequest)
 		return &pb.CreatePollResponse{}, status.Error(codes.InvalidArgument, "description cannot be empty")
 	}
 	p.mu.Lock()
-	/*auth_response*/ _, err := p.accessTokenValidate(ctx, req.Access)
+	defer p.mu.Unlock()
+	_, err := p.accessTokenValidate(ctx, req.Access)
 	if err != nil {
 		return &pb.CreatePollResponse{}, err
 	}
@@ -44,8 +49,15 @@ func (p *PollService) CreatePoll(ctx context.Context, req *pb.CreatePollRequest)
 	if err != nil {
 		return &pb.CreatePollResponse{}, status.Error(codes.Internal, err.Error())
 	}
-
-	p.mu.Unlock()
+	if req.PublicStatus {
+		go p.PollCache.CachePoll(ctx, id, &pb.Poll{
+			ID:           id,
+			Name:         req.Name,
+			Description:  req.Description,
+			Questions:    req.Questions,
+			PublicStatus: req.PublicStatus,
+		}, ttl)
+	}
 
 	return &pb.CreatePollResponse{ID: id}, nil
 }
@@ -54,6 +66,21 @@ func (p *PollService) GetPoll(ctx context.Context, req *pb.GetPollRequest) (*pb.
 	if req.ID == "" {
 		return &pb.GetPollResponse{}, status.Error(codes.InvalidArgument, "id cannot be empty")
 	}
+	logger := ctx.Value(logger_key).(*zap.Logger)
+	if cachedData, err := p.PollCache.GetCachedPoll(ctx, req.ID); err == nil && cachedData != nil {
+		poll := &pb.Poll{}
+		if err := json.Unmarshal(cachedData, poll); err == nil {
+			if !poll.PublicStatus {
+				_, err := p.accessTokenValidate(ctx, req.Access)
+				if err != nil {
+					return &pb.GetPollResponse{}, err
+				}
+			}
+
+			logger.Debug("Returning poll from cache", zap.String("poll_id", req.ID))
+			return &pb.GetPollResponse{Poll: poll}, nil
+		}
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	poll, err := p.DB.GetPoll(ctx, req.ID)
@@ -61,15 +88,13 @@ func (p *PollService) GetPoll(ctx context.Context, req *pb.GetPollRequest) (*pb.
 		return &pb.GetPollResponse{}, status.Error(codes.NotFound, err.Error())
 	}
 	if !poll.PublicStatus {
-		/*auth_response*/ _, err = p.accessTokenValidate(ctx, req.Access)
+		_, err = p.accessTokenValidate(ctx, req.Access)
 		if err != nil {
 			return &pb.GetPollResponse{}, err
-		} else {
-			return &pb.GetPollResponse{Poll: poll}, nil
 		}
-	} else {
-		return &pb.GetPollResponse{Poll: poll}, nil
 	}
+	go p.PollCache.CachePoll(ctx, req.ID, poll, ttl)
+	return &pb.GetPollResponse{Poll: poll}, nil
 }
 
 func (p *PollService) UpdatePoll(ctx context.Context, req *pb.UpdatePollRequest) (*pb.UpdatePollResponse, error) {
@@ -82,7 +107,7 @@ func (p *PollService) UpdatePoll(ctx context.Context, req *pb.UpdatePollRequest)
 	if req.ID == "" {
 		return &pb.UpdatePollResponse{}, status.Error(codes.InvalidArgument, "id cannot be empty")
 	}
-	/*auth_response*/ _, err := p.accessTokenValidate(ctx, req.Access)
+	_, err := p.accessTokenValidate(ctx, req.Access)
 	if err != nil {
 		return &pb.UpdatePollResponse{}, err
 	}
@@ -91,22 +116,28 @@ func (p *PollService) UpdatePoll(ctx context.Context, req *pb.UpdatePollRequest)
 	poll, err := p.DB.UpdatePoll(ctx, req.ID, req.Name, req.Description, req.Questions, req.PublicStatus)
 	if err != nil {
 		return &pb.UpdatePollResponse{}, status.Error(codes.NotFound, err.Error())
-	} else {
-		return &pb.UpdatePollResponse{Poll: poll}, nil
 	}
+	go p.PollCache.InvalidatePoll(ctx, req.ID)
+
+	if req.PublicStatus {
+		go p.PollCache.CachePoll(ctx, req.ID, poll, ttl)
+	}
+	return &pb.UpdatePollResponse{Poll: poll}, nil
+
 }
 
 func (p *PollService) DeletePoll(ctx context.Context, req *pb.DeletePollRequest) (*pb.DeletePollResponse, error) {
 	if req.ID == "" {
 		return &pb.DeletePollResponse{}, status.Error(codes.InvalidArgument, "id cannot be empty")
 	}
-	/*auth_response*/ _, err := p.accessTokenValidate(ctx, req.Access)
+	_, err := p.accessTokenValidate(ctx, req.Access)
 	if err != nil {
 		return &pb.DeletePollResponse{}, err
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	ok, err := p.DB.DeletePoll(ctx, req.ID)
+	go p.PollCache.InvalidatePoll(ctx, req.ID)
 	return &pb.DeletePollResponse{Success: ok}, err
 
 }
@@ -161,8 +192,3 @@ func (p *PollService) accessTokenValidate(ctx context.Context, access string) (*
 	}
 	return auth_response, nil
 }
-
-/*
-Добавить ошибку при ненахождении опроса по id
-В интерсепторы можно будет добавить некоторые паттерны отказоустойчивости (retry, timeout)
-*/

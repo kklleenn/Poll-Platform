@@ -17,6 +17,7 @@ import (
 	config "gitlab.crja72.ru/16-go/poll-platform/internal/services/poll/internal/config"
 	handlers "gitlab.crja72.ru/16-go/poll-platform/internal/services/poll/internal/handlers"
 	"gitlab.crja72.ru/16-go/poll-platform/internal/services/poll/internal/repository"
+	"gitlab.crja72.ru/16-go/poll-platform/pkg/redis"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -89,8 +90,14 @@ func New(logger *zap.Logger) (*handlers.PollService, error) {
 	authClient := pb_auth.NewAuthServiceClient(conn)
 
 	logger.Sugar().Infof("Connected to PostgreSQL on Poll Service...")
+	redis_cfg := redis.LoadConfig()
+	client, err := redis.NewClient(context.Background(), redis_cfg, logger)
+	if err != nil {
+		return nil, fmt.Errorf("failed to connect to redis: %w", err)
+	}
+	pollCache := repository.NewPollCache(client, logger)
 
-	return &handlers.PollService{DB: &repository.PollDataBase{DB: db}, Config: cfg, AuthClient: authClient}, nil
+	return &handlers.PollService{DB: &repository.PollDataBase{DB: db}, Config: cfg, AuthClient: authClient, PollCache: pollCache}, nil
 }
 
 func connectPostgres(cfg config.DatabaseConfig, logger *zap.Logger) (*sql.DB, error) {

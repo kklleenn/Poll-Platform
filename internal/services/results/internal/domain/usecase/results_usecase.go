@@ -2,7 +2,9 @@ package usecase
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"time"
 
 	pb_poll "gitlab.crja72.ru/16-go/poll-platform/internal/proto/poll"
 	pb_voting "gitlab.crja72.ru/16-go/poll-platform/internal/proto/voting"
@@ -18,21 +20,33 @@ type resultsUseCase struct {
 	repo         repository.ResultsRepository
 	pollClient   pb_poll.PollServiceClient
 	votingClient pb_voting.VotingServiceClient
+	resultsCache repository.ResultsCache
 }
 
 func NewResultsUseCase(
 	repo repository.ResultsRepository,
 	pollClient pb_poll.PollServiceClient,
 	votingClient pb_voting.VotingServiceClient,
+	resultsCache repository.ResultsCache,
 ) ResultsUseCase {
 	return &resultsUseCase{
 		repo:         repo,
 		pollClient:   pollClient,
 		votingClient: votingClient,
+		resultsCache: resultsCache,
 	}
 }
 
 func (uc *resultsUseCase) SummarizeResults(ctx context.Context, pollID, accessToken string) (*entity.PollSummary, error) {
+	cachedData, err := uc.resultsCache.GetCachedResults(ctx, pollID)
+	if err == nil {
+		summary := &entity.PollSummary{}
+		if err := json.Unmarshal([]byte(cachedData), summary); err == nil {
+			return summary, nil
+		} else {
+
+		}
+	}
 	pollResp, err := uc.pollClient.GetPoll(ctx, &pb_poll.GetPollRequest{
 		ID:     pollID,
 		Access: accessToken,
@@ -66,6 +80,8 @@ func (uc *resultsUseCase) SummarizeResults(ctx context.Context, pollID, accessTo
 		TotalVotes:      totalVotes,
 		QuestionResults: questionResults,
 	}
+
+	go uc.resultsCache.CacheResults(ctx, pollID, summary, 24*time.Hour)
 
 	return summary, nil
 }

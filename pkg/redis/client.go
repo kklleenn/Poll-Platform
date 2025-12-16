@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
+	"gitlab.crja72.ru/16-go/poll-platform/pkg/patterns"
 	"go.uber.org/zap"
 )
 
@@ -48,8 +49,8 @@ func DefaultConfig() *Config {
 
 type Client struct {
 	client         *redis.Client
-	circuitBreaker *CircuitBreaker
-	retryPolicy    *RetryPolicy
+	circuitBreaker *patterns.CircuitBreaker
+	retryPolicy    *patterns.RetryPolicy
 	logger         *zap.Logger
 	config         *Config
 }
@@ -80,8 +81,8 @@ func NewClient(ctx context.Context, config *Config, logger *zap.Logger) (*Client
 		client:         rdb,
 		logger:         logger,
 		config:         config,
-		circuitBreaker: NewCircuitBreaker(config.CircuitBreakerThreshold, config.CircuitBreakerTimeout),
-		retryPolicy:    NewRetryPolicy(config.MaxRetries),
+		circuitBreaker: patterns.NewCircuitBreaker(config.CircuitBreakerThreshold, config.CircuitBreakerTimeout),
+		retryPolicy:    patterns.NewRetryPolicy(config.MaxRetries),
 	}
 
 	logger.Info("redis client initialized",

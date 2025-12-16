@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"gitlab.crja72.ru/16-go/poll-platform/internal/services/analytics/internal/domain/entity"
-	"gitlab.crja72.ru/16-go/poll-platform/pkg/redis"
 	"go.uber.org/zap"
 )
 
@@ -21,11 +20,11 @@ type AnalyticsRepository interface {
 
 type analyticsRepository struct {
 	db     *sql.DB
-	store  *redis.AnalyticsStore
+	store  *AnalyticsStore
 	logger *zap.Logger
 }
 
-func NewAnalyticsRepository(db *sql.DB, store *redis.AnalyticsStore, logger *zap.Logger) AnalyticsRepository {
+func NewAnalyticsRepository(db *sql.DB, store *AnalyticsStore, logger *zap.Logger) AnalyticsRepository {
 	return &analyticsRepository{
 		db:     db,
 		store:  store,
