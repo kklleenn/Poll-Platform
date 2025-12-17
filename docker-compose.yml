@@ -120,7 +120,7 @@ services:
       DB_NAME: polls
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      POLL_SERVICE_URL: poll-service:50052
+      POLL_SERVICE_URL: 0.0.0.0:50052
     depends_on:
       postgres:
         condition: service_healthy
@@ -203,6 +203,45 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
+  
+  api-gateway:
+    build:
+      context: .
+      dockerfile: cmd//Dockerfile
+    container_name: api-gateway
+    ports:
+      - '8080:8080'
+    env_file:
+      - .env
+    environment:
+      HTTP_PORT: 8080
+      AUTH_SERVICE_HOST: 0.0.0.0
+      AUTH_SERVICE_PORT: 50051
+      POLL_SERVICE_HOST: 0.0.0.0
+      POLL_SERVICE_PORT: 50052
+      VOTING_SERVICE_HOST: 0.0.0.0
+      VOTING_SERVICE_PORT: 50053
+      RESULTS_SERVICE_HOST: 0.0.0.0
+      RESULTS_SERVICE_PORT: 50054
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      poll-service:
+        condition: service_healthy
+      voting-service:
+        condition: service_healthy
+      results-service:
+        condition: service_healthy
+    networks:
+      - poll-platform
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "localhost:8080"]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
 
 volumes:
   postgres_data:
