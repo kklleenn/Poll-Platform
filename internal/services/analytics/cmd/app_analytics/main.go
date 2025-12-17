@@ -52,6 +52,7 @@ func main() {
 	analyticsStore := repository.NewAnalyticsStore(redisClient, logger)
 
 	analyticsRepo := repository.NewAnalyticsRepository(db, analyticsStore, logger)
+	analyticsRepo.CreateTable(context.Background())
 
 	analyticsUseCase := usecase.NewAnalyticsUseCase(analyticsRepo, logger, *analyticsStore)
 
