@@ -9,12 +9,13 @@ Poll Platform - это высоконагруженная система для 
 ### Ключевые возможности
 
 - Создание опросов с различными типами вопросов (один выбор, множественный выбор, текстовый ответ)
-- Гибкие настройки опросов (время жизни, лимит участников, публичность)
-- Проверка уникальности голосующих через JWT и fingerprinting
+- Гибкие настройки опросов (время жизни, публичность и тд)
+- Проверка уникальности голосующих через JWT
 - Real-time результаты с кешированием
 - Расширенная аналитика (география, устройства, временная статистика)
 - Высокая доступность (99.9% uptime)
 - Обработка тысяч голосов в секунду
+- Мониторинг и логирование операций
 
 ---
 
@@ -23,11 +24,8 @@ Poll Platform - это высоконагруженная система для 
 ### Микросервисы
 
 ```
-┌─────────────┐
-│   Nginx     │ :80 (единственный порт наружу)
-└──────┬──────┘
-       │
-┌──────▼──────────┐
+
+┌─────────────────┐
 │  API Gateway    │ REST API → gRPC
 └──────┬──────────┘
        │
@@ -45,22 +43,81 @@ Poll Platform - это высоконагруженная система для 
               ┌─────▼─────┐      ┌─────▼─────┐
               │PostgreSQL │      │   Redis   │
               └───────────┘      └───────────┘
-                    │
-              ┌─────▼─────┐
-              │   Kafka   │
-              └───────────┘
 ```
 
 ### Технологический стек
 
 **Backend:**
-- Go
-- gRPC + gRPC Gateway
-- PostgreSQL
-- Redis
-- Kafka
+- Go - основной язык разработки
+- gRPC - межсервисное взаимодействие 
+- gRPC Gateway (REST API)
+- PostgreSQL - основное хранилище данных
+- Redis - кеширование и сессии
 
 **DevOps:**
-- Docker & Docker Compose
-- GitLab CI/CD
-- Nginx
+- Docker & Docker Compose - контейнеризация и оркестрация
+- GitLab CI/CD - пайплайн
+
+### Структура проекта
+```
+poll-platform/
+├── cmd/
+│   │── main.go                    # API Gateway
+│   │── Dockerfile                 # Gateway Dockerfile
+├── internal/
+│   ├── proto/                     # Protobuf контракты
+│   └── services/
+│       ├── auth/                  # Сервис аутентификации
+│       ├── poll/                  # Сервис опросов
+│       ├── voting/                # Сервис голосования
+│       ├── results/               # Сервис результатов
+│       └── analytics/             # Сервис аналитики
+├── pkg/                           # Дополнительные модули
+├── docker-compose.yml             # Docker Compose конфигурация
+├── go.mod                         # Go модули
+└── .env.example                   # Переменные окружения
+```
+
+## API Endpoints
+```powershell
+# Аутентификация (Auth Service)
+POST /api/v1/auth/register - регистрация пользователя
+
+POST /api/v1/auth/login - вход в систему
+
+POST /api/v1/auth/refresh - обновление токена
+
+POST /api/v1/auth/validate - валидация токена
+
+POST /api/v1/auth/logout - выход из системы
+
+# Опросы (Poll Service)
+POST /api/v1/polls - создание опроса
+
+GET /api/v1/polls/{ID} - получение опроса
+
+PUT /api/v1/polls/{ID} - обновление опроса
+
+DELETE /api/v1/polls/{ID} - удаление опроса
+
+GET /api/v1/polls/public - публичные опросы
+
+# Голосование (Voting Service)
+POST /api/v1/vote - отправить голос
+
+GET /api/v1/vote/{ID} - получить информацию о голосе
+
+GET /api/v1/votes/{pollID} - все голоса по опросу
+
+# Результаты (Results Service)
+GET /api/v1/result/{ID} - результаты опроса 
+```
+
+## Установка и запуск
+```poweshell
+git clone https://gitlab.crja72.ru/16-go/poll-platform
+
+cd poll-platform
+
+docker-compose up -d
+```
